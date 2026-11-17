@@ -160,6 +160,76 @@ class EpisodeTracker:
         return self.last
 
 
+class ExtrasTracker:
+    """
+    averages the env's extras["log"] values over each rollout
+    """
+
+    def __init__(self) -> None:
+        self.groups: dict[tuple[str, ...], ExtrasGroup] = {}
+        self.last: dict[str, float] = {}
+
+    def record(self, info) -> None:
+        log = info.get("log")
+        if log:
+            keys = tuple(log)
+            group = self.groups.get(keys)
+            if group is None:
+                group = self.groups[keys] = ExtrasGroup(log)
+            group.record(log)
+
+    def summarize(self) -> dict[str, float]:
+        sums: dict[str, float] = {}
+        counts: dict[str, int] = {}
+        # per-key tensor totals, read back with one host transfer.
+        parts: list[torch.Tensor] = []
+        part_keys: list[str] = []
+
+        for group in self.groups.values():
+            if group.tensor_keys:
+                rows = torch.stack(group.tensors).view(group.num_steps, -1)
+                parts.append(rows.float().sum(0))
+                part_keys += group.tensor_keys
+            num_numbers = len(group.number_keys)
+            for i, key in enumerate(group.number_keys):
+                total = sum(group.numbers[i::num_numbers])
+                sums[key] = sums.get(key, 0.0) + total
+            for key in group.keys:
+                counts[key] = counts.get(key, 0) + group.num_steps
+        self.groups.clear()
+
+        if parts:
+            for key, total in zip(part_keys, torch.cat(parts).tolist()):
+                sums[key] = sums.get(key, 0.0) + total
+
+        for key, total in sums.items():
+            self.last[extras_name(key)] = total / counts[key]
+        return self.last
+
+
+class ExtrasGroup:
+    """
+    the logged steps sharing one key set
+    """
+
+    def __init__(self, log: dict) -> None:
+        self.keys = tuple(log)
+        self.tensor_keys = [k for k, v in log.items() if isinstance(v, torch.Tensor)]
+        self.number_keys = [k for k in log if k not in self.tensor_keys]
+        self.num_steps = 0
+        self.tensors: list[torch.Tensor] = []
+        self.numbers: list[float] = []
+
+    def record(self, log: dict) -> None:
+        self.tensors.extend([log[key] for key in self.tensor_keys])
+        self.numbers.extend([log[key] for key in self.number_keys])
+        self.num_steps += 1
+
+
+def extras_name(key: str) -> str:
+    return key if "/" in key else f"Episode/{key}"
+
+
 class TrainingLogger:
     """
     owns the wandb stream and the live terminal table for one training run.
@@ -224,6 +294,7 @@ class TrainingLogger:
         *,
         preparation_time: float,
         warmup: bool,
+        env_metrics: dict[str, float],
     ) -> None:
         """
         log one iteration to wandb and refresh the terminal table. `iteration`
@@ -245,6 +316,7 @@ class TrainingLogger:
         }
         for name in self.term_names:
             logging_dict[f"rewards/{name}"] = stats.term_rewards[name]
+        logging_dict.update(env_metrics)
 
         wandb.log(logging_dict, step=iteration)
 

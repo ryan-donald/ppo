@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from ryan_ppo.tracking import EpisodeTracker
+from ryan_ppo.tracking import EpisodeTracker, ExtrasTracker
 
 
 def make_tracker(num_envs=2, terms=("a", "b")):
@@ -90,3 +90,37 @@ def test_compiled_rollouts_match_episode_by_episode_statistics():
         assert compiled.summarize(0) == eager.summarize(0)
         torch.testing.assert_close(compiled.current_rewards, eager.current_rewards)
         torch.testing.assert_close(compiled.current_terms, eager.current_terms)
+
+
+def test_extras_average_each_logged_step():
+    extras = ExtrasTracker()
+    log = {"Metrics/success": torch.tensor(1.0), "count": 2}
+    extras.record({"log": log})
+    log["Metrics/success"] = torch.tensor(0.0)
+    log["count"] = 4
+    extras.record({"log": log})
+    extras.record({"log": {"Metrics/success": torch.tensor(1.0)}})
+    extras.record({})
+
+    summary = extras.summarize()
+    assert summary["Metrics/success"] == pytest.approx(2 / 3)
+    assert summary["Episode/count"] == pytest.approx(3.0)
+
+
+def test_extras_forward_fill_when_nothing_was_logged():
+    extras = ExtrasTracker()
+    extras.record({"log": {"Metrics/success": 0.5}})
+    assert extras.summarize() == {"Metrics/success": 0.5}
+    assert extras.summarize() == {"Metrics/success": 0.5}
+
+
+def test_extras_mix_scalars_numbers_and_changing_keys():
+    extras = ExtrasTracker()
+    extras.record({"log": {"Metrics/a": torch.tensor(1.0), "count": 1}})
+    extras.record({"log": {"Metrics/a": torch.tensor(3.0), "count": 3}})
+    extras.record({"log": {"Metrics/a": 5.0, "Metrics/b": torch.tensor(True)}})
+
+    summary = extras.summarize()
+    assert summary["Metrics/a"] == pytest.approx((1 + 3 + 5) / 3)
+    assert summary["Episode/count"] == pytest.approx(2.0)
+    assert summary["Metrics/b"] == pytest.approx(1.0)

@@ -11,7 +11,7 @@ from ryan_ppo.config import TrainConfig
 from ryan_ppo.ppo import PPOAgent
 from ryan_ppo.rollout import RolloutStepper
 from ryan_ppo.storage import RolloutStorage
-from ryan_ppo.tracking import EpisodeTracker, TrainingLogger
+from ryan_ppo.tracking import EpisodeTracker, ExtrasTracker, TrainingLogger
 from ryan_ppo.utils import (
     PhaseTimer,
     Profiler,
@@ -110,6 +110,7 @@ def train_agent(env, args_cli, wandb_project: str, profiler: Profiler) -> None:
     # tracks episode/term rewards across each rollout, forward-filling reward stats
     # when a rollout has zero completed episodes.
     tracker = EpisodeTracker(num_envs, term_names, device)
+    extras = ExtrasTracker()
 
     # owns the wandb stream and the live terminal table.
     logger = TrainingLogger(
@@ -161,6 +162,7 @@ def train_agent(env, args_cli, wandb_project: str, profiler: Profiler) -> None:
 
             # store rollout data.
             rollout.record(step, reward, terminated, truncated, step_term_rewards)
+            extras.record(info)
 
         rollout_timer.stop()
         preparation_timer.start()
@@ -212,6 +214,7 @@ def train_agent(env, args_cli, wandb_project: str, profiler: Profiler) -> None:
                 update_timer.seconds(),
                 preparation_time=preparation_timer.seconds(),
                 warmup=(update == start_iter),
+                env_metrics=extras.summarize(),
             )
 
         if args_cli.save:

@@ -167,6 +167,24 @@ def test_train_agent_runs_without_a_reward_manager(logged):
     assert not any(key.startswith("rewards/") for key in logged[-1])
 
 
+class LoggingEnv(FakeReachEnv):
+    # reports the fraction of finished episodes that timed out, like a success rate.
+    def step(self, action):
+        obs, reward, terminated, truncated, info = super().step(action)
+        done = terminated | truncated
+        if done.any():
+            info["log"] = {"Metrics/timed_out": truncated[done].float().mean()}
+        return obs, reward, terminated, truncated, info
+
+
+def test_train_agent_logs_env_extras(logged):
+    run(make_args(max_iterations=3), env=LoggingEnv())
+
+    rates = [d["Metrics/timed_out"] for d in logged]
+    assert len(rates) == 3
+    assert all(0.0 <= rate <= 1.0 for rate in rates)
+
+
 class InterruptedEnv(FakeReachEnv):
     # sends ctrl+c partway through the second iteration's rollout, counting the
     # normalizer warm-up rollout and the first iteration before it.
