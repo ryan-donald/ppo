@@ -4,7 +4,6 @@ import functools
 import random
 import sys
 import time
-from contextlib import contextmanager
 from importlib import import_module
 from pathlib import Path
 
@@ -125,37 +124,6 @@ def env_dims(env) -> tuple[int, int]:
     if spaces is not None:
         obs_space = spaces.get("policy", next(iter(spaces.values())))
     return obs_space.shape[1], env.action_space.shape[1]
-
-
-class Profiler:
-    """carb.profiler zones, or no-ops when profiling is off.
-
-    carb is only imported when profiling is enabled.
-    """
-
-    def __init__(self, enabled: bool) -> None:
-        self.enabled = enabled
-        self.carb = None
-        if enabled:
-            import carb.profiler
-
-            self.carb = carb.profiler
-
-    def begin(self, zone_id: int, name: str) -> None:
-        if self.carb:
-            self.carb.begin(zone_id, name)
-
-    def end(self, zone_id: int) -> None:
-        if self.carb:
-            self.carb.end(zone_id)
-
-    @contextmanager
-    def zone(self, zone_id: int, name: str):
-        self.begin(zone_id, name)
-        try:
-            yield
-        finally:
-            self.end(zone_id)
 
 
 def policy_obs(state):

@@ -19,13 +19,10 @@ def _train(args_cli, overrides):
     from isaaclab_tasks.utils import parse_env_cfg
 
     from ryan_ppo.training import train_agent
-    from ryan_ppo.utils import Profiler, install_rich_traceback, set_seed
+    from ryan_ppo.utils import install_rich_traceback, set_seed
 
     # registers external tasks for isaaclab.
     load_external_tasks()
-
-    profiler = Profiler(args_cli.profile)
-    profiler.begin(1, "train_loop")
 
     # the suppressed-library list lives in utils.install_rich_traceback.
     install_rich_traceback()
@@ -45,11 +42,9 @@ def _train(args_cli, overrides):
     # create environment
     env = gym.make(args_cli.task, cfg=env_cfg)
 
-    train_agent(env, args_cli, "PPO IsaacLab", profiler)
+    train_agent(env, args_cli, "PPO IsaacLab")
 
     env.close()
-
-    profiler.end(1)
 
 
 if __name__ == "__main__":
@@ -97,7 +92,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--profile",
         action="store_true",
-        help="Profile the training loop with carb.profiler zones (Tracy backend).",
+        help="Enable Tracy profiling in Isaac Sim.",
     )
 
     # append the simulation launcher's cli args
@@ -107,7 +102,7 @@ if __name__ == "__main__":
     args_cli, overrides = parser.parse_known_args()
 
     if args_cli.profile:
-        print("Profiling enabled using carb.profiler with Tracy backend.")
+        print("Profiling enabled with Tracy backend.")
         sys.argv.extend(
             [
                 "--enable",

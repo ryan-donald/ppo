@@ -14,7 +14,6 @@ from ryan_ppo.storage import RolloutStorage
 from ryan_ppo.tracking import EpisodeTracker, ExtrasTracker, TrainingLogger
 from ryan_ppo.utils import (
     PhaseTimer,
-    Profiler,
     env_dims,
     get_cfg_path,
     get_device,
@@ -24,7 +23,7 @@ from ryan_ppo.utils import (
 )
 
 
-def train_agent(env, args_cli, wandb_project: str, profiler: Profiler) -> None:
+def train_agent(env, args_cli, wandb_project: str) -> None:
     device = get_device(env.unwrapped.device)
 
     # get environment-specific training configuration
@@ -153,12 +152,10 @@ def train_agent(env, args_cli, wandb_project: str, profiler: Profiler) -> None:
         rollout_timer.start()
         for step in range(num_steps):
             # select action from policy
-            with profiler.zone(2, "select_action"):
-                action = rollout.act(policy_obs(state))
+            action = rollout.act(policy_obs(state))
 
             # take step in environment
-            with profiler.zone(3, "env_step"):
-                state, reward, terminated, truncated, info = env.step(action)
+            state, reward, terminated, truncated, info = env.step(action)
 
             # store rollout data.
             rollout.record(step, reward, terminated, truncated, step_term_rewards)
@@ -175,47 +172,44 @@ def train_agent(env, args_cli, wandb_project: str, profiler: Profiler) -> None:
         tracker.record_rollout(storage.rewards, storage.dones, storage.term_rewards)
 
         # compute GAE advantages and returns
-        with profiler.zone(4, "compute_gae"):
-            advantages, returns = agent.compute_gae(
-                storage.rewards,
-                storage.values,
-                storage.dones,
-                storage.truncs,
-                next_value,
-            )
-            storage.advantages.copy_(advantages)
-            storage.returns.copy_(returns)
+        advantages, returns = agent.compute_gae(
+            storage.rewards,
+            storage.values,
+            storage.dones,
+            storage.truncs,
+            next_value,
+        )
+        storage.advantages.copy_(advantages)
+        storage.returns.copy_(returns)
 
         # update actor and critic networks
         preparation_timer.stop()
         update_timer.start()
-        with profiler.zone(5, "update"):
-            mean_kl = agent.update(
-                batch,
-                epochs=cfg.num_learning_epochs,
-                num_mini_batches=cfg.num_mini_batches,
-            )
+        mean_kl = agent.update(
+            batch,
+            epochs=cfg.num_learning_epochs,
+            num_mini_batches=cfg.num_mini_batches,
+        )
         # ensure normalization statistics are fixed for each rollout + update.
         if cfg.use_normalization:
             agent.update_normalization(storage.states.view(-1, state_dim))
         update_timer.stop()
 
-        with profiler.zone(6, "logging/cli"):
-            # reduce rollout into episode statistics (reward stats forward-filled
-            # if no episodes completed this rollout; num_episodes is zero then).
-            stats = tracker.summarize(agent.entropy())
+        # reduce rollout into episode statistics (reward stats forward-filled
+        # if no episodes completed this rollout; num_episodes is zero then).
+        stats = tracker.summarize(agent.entropy())
 
-            logger.log_iteration(
-                update,
-                stats,
-                mean_kl,
-                agent.current_lr,
-                rollout_timer.seconds(),
-                update_timer.seconds(),
-                preparation_time=preparation_timer.seconds(),
-                warmup=(update == start_iter),
-                env_metrics=extras.summarize(),
-            )
+        logger.log_iteration(
+            update,
+            stats,
+            mean_kl,
+            agent.current_lr,
+            rollout_timer.seconds(),
+            update_timer.seconds(),
+            preparation_time=preparation_timer.seconds(),
+            warmup=(update == start_iter),
+            env_metrics=extras.summarize(),
+        )
 
         if args_cli.save:
             saver.save_iteration(

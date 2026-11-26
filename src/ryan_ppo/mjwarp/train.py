@@ -7,7 +7,7 @@ from mjlab.envs import ManagerBasedRlEnv
 from mjlab.tasks.registry import load_env_cfg
 
 from ryan_ppo.training import train_agent
-from ryan_ppo.utils import Profiler, install_rich_traceback, set_seed
+from ryan_ppo.utils import install_rich_traceback, set_seed
 
 
 def train(args_cli):
@@ -25,8 +25,7 @@ def train(args_cli):
     # create environment
     env = ManagerBasedRlEnv(env_cfg, device=args_cli.device)
 
-    # carb profiling is isaaclab-only, so the zones are no-ops here.
-    train_agent(env, args_cli, "PPO MuJoCo Warp", Profiler(enabled=False))
+    train_agent(env, args_cli, "PPO MuJoCo Warp")
 
     env.close()
 

@@ -9,54 +9,66 @@ This is a repository containing my implementation of the Proximal Policy Optimiz
 
 <img width="720" height="405" alt="so101_reach" src="https://github.com/user-attachments/assets/a04e37d7-f6f0-4f09-af24-27157c920124" />
 
-# Quickstart
-To use this package, follow the steps below:
+## Quickstart
+To use this package with Isaac Lab:
 
-* Install and setup Nvidia's IsaacLab, found [here](https://github.com/isaac-sim/IsaacLab).
-* Install my custom IsaacLab tasks from [tasks-isaaclab](https://github.com/ryan-donald/tasks-isaaclab), which provides the `ryan_tasks` package the training scripts import: clone it and run "pip install -e ." in its base directory.
-* Clone this repository.
-* Run the command "pip install -e ." within this repository.
-* You are all set and can now train agents within IsaacLab using this package. An example training run command is below:
-* "python -m ryan_ppo.isaaclab.train --task Ryan-Reach-SO-ARM101-Normalized --num_envs 2048 --headless".
+1. Install and set up Nvidia's Isaac Lab, found [here](https://github.com/isaac-sim/IsaacLab).
+2. (Optional) Install my custom Isaac Lab tasks from [tasks-isaaclab](https://github.com/ryan-donald/tasks-isaaclab) for `Ryan-*` tasks: clone it and run `pip install -e .` in its base directory.
+3. Clone this repository and install it:
+```bash
+pip install -e .
+```
+4. Train an agent:
+```bash
+python -m ryan_ppo.isaaclab.train --task Ryan-Reach-SO-ARM101-Normalized --num_envs 2048 --headless
+```
 
-Alternatively:
+Alternatively, with [mjlab](https://github.com/mujocolab/mjlab) (Isaac Lab manager-based API on MuJoCo Warp):
 
-* Install mjlab, which is based on the Isaac Lab manager-based API using MuJoCo Warp physics, found [here](https://github.com/mujocolab/mjlab).
-* Install any additional repositories or packages that register tasks with mjlab.
-* Clone this repository.
-* Install this repository with 'pip install -e .'.
-* You are all set and can now train agents within mjlab. The following command also requires microduck_rl, found [here](https://github.com/pollen-robotics/microduck_rl).
-* "python -m ryan_ppo.mjwarp.train --task Mjlab-Velocity-Flat-MicroDuck --num_envs 4096".
+1. Install `mjlab` and any external task packages (the example below uses [microduck_rl](https://github.com/pollen-robotics/microduck_rl)).
+2. Clone this repository and install it:
+```bash
+pip install -e .
+```
+3. Train an agent:
+```bash
+python -m ryan_ppo.mjwarp.train --task Mjlab-Velocity-Flat-MicroDuck --num_envs 4096
+```
 
-# Features
-Fully functional PPO agent, with a configuration file where you can set hyperparameters depending on the task you are running. Additionally, training runs are tracked and stored utilizing Weights and Biases, allowing for easy performance tracking and comparison between runs. 
+## Features
+Fully functional PPO agent, with a configuration file where you can set hyperparameters depending on the task you are running. Additionally, training runs are tracked and stored utilizing Weights and Biases, allowing for easy performance tracking and comparison between runs.
 
-## Multiple Environments
-The base algorithm, defined in the files within the 'src/' directory, are portable to any gym-style environment. Within the 'src/' directory is an 'isaaclab/' directory containing a *train.py* and *play.py* file, which implement the algorithm specifically for IsaacLab. To use the algorithm in another set of environments, simply create your own *train.py* and *play.py* files for those environments in this format. 
+### Multiple Environments
+The base algorithm, defined in the files within `src/ryan_ppo/`, is portable to any gym-style environment. Within `src/ryan_ppo/` are `isaaclab/` and `mjwarp/` directories containing `train.py` and `play.py` files for those backends. To use the algorithm in another set of environments, simply create your own `train.py` and `play.py` files in this format.
 
-## Weights and Biases Parameter Sweeping
-This implementation supports parameter sweeping via Weights and Biases. To do this, create a YAML description file in the format of those in "cfg/sweeps/". Within this file, define either a set of discrete values or a distribution for each parameter that you want to be swept. Each parameter name must match a field of `TrainConfig` (e.g. `learning_rate`, `hidden_dims`). After this, run "wandb sweep <sweep config file>" followed by "wandb agent <username>/<project name>/<sweep id>". The results will be logged via Weights and Biases. Shown below is an example plot showing 50 different runs with a reach task, sweeping over a handful of parameters.
+### Weights and Biases Parameter Sweeping
+This implementation supports parameter sweeping via Weights and Biases. To do this, create a YAML description file in the format of those in `cfg/sweeps/`. Within this file, define either a set of discrete values or a distribution for each parameter that you want to be swept. Each parameter name must match a field of `TrainConfig` (e.g. `learning_rate`, `hidden_dims`). After this, start a sweep and agent:
+```bash
+wandb sweep <sweep config file>
+wandb agent <username>/<project name>/<sweep id>
+```
+The results will be logged via Weights and Biases. Shown below is an example plot showing 50 different runs with a reach task, sweeping over a handful of parameters.
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/ryan-donald/ppo/main/images/so101_reach_sweep.png" width="100%" alt="Parameter Sweep">
 </div>
 
-## Sim2Real
+### Sim2Real
 Using this package, I have been able to perform Sim2Real transfer of a Reach agent for the open source SO-ARM101 robot. Specifics about that process can be found [here](https://ryan-donald.github.io/portfolio/1-PPO_Sim2Real/), and my script can be found [here](https://github.com/ryan-donald/so101_ppo).
 
 [![PPO SO-ARM101 sim2real](https://img.youtube.com/vi/MzxyW7mrM0s/maxresdefault.jpg)](https://www.youtube.com/watch?v=MzxyW7mrM0s)
 
-## Experiment Tracking in Terminal
+### Experiment Tracking in Terminal
 With the help of the python package [rich](https://github.com/textualize/rich), I have a display in the terminal which provides information about the currently running experiment, including reward terms, learning parameters, performance, remaining time, and a clickable link to the current WandB run. An example of this can be seen below:
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/ryan-donald/ppo/main/images/terminal_display.png" width="100%" alt="Parameter Sweep">
+  <img src="https://raw.githubusercontent.com/ryan-donald/ppo/main/images/terminal_display.png" width="100%" alt="Terminal Display">
 </div>
 
-## Training Run Profiling with Tracy Profiler
-Based on the recommendation in the official Isaac Lab documentation [here](https://docs.isaacsim.omniverse.nvidia.com/4.5.0/utilities/debugging/profiling_performance.html), I added support for code profiling using the Tracy profiler. This allows for live profiling of the performance of the training script. This will provide information for the time spent in each block of execution provide information that can be used to gauge and improve the efficiency of the training script, and various environments. To use this, simply add these flags to the script: "--profile --enable omni.kit.profiler.tracy".
+### Training Run Profiling with Tracy Profiler
+Based on the recommendation in the official Isaac Lab documentation [here](https://docs.isaacsim.omniverse.nvidia.com/4.5.0/utilities/debugging/profiling_performance.html), I added support for code profiling using the Tracy profiler. This allows for live profiling of the performance of the training script. There is a `--profile` argument to enable it, though specific profiling zones of interest will need to be added to the code.
 
-# Benchmarks
+## Benchmarks
 I benchmarked this implementation against the four RL libraries bundled with Isaac Lab: [rsl_rl](https://github.com/leggedrobotics/rsl_rl), [rl_games](https://github.com/Denys88/rl_games), [skrl](https://github.com/Toni-SM/skrl), and [sb3](https://github.com/DLR-RM/stable-baselines3). Every run used 8,192 parallel environments on an RTX 5080. My benchmarks are here: [benchmarks/README.md](benchmarks/README.md).
 
 **Throughput.** My library had the highest training throughput on each task that I tested, when compared to the libraries that ship with Isaac Lab.

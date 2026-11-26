@@ -8,7 +8,7 @@ import torch
 import ryan_ppo.tracking
 import ryan_ppo.training
 from ryan_ppo.training import train_agent
-from ryan_ppo.utils import Profiler, set_seed
+from ryan_ppo.utils import set_seed
 
 NUM_STEPS_PER_ENV = 16
 
@@ -120,7 +120,7 @@ def make_args(**overrides):
 def run(args, env=None):
     set_seed(args.seed)
     env = env or FakeReachEnv()
-    train_agent(env, args, "test", Profiler(enabled=False))
+    train_agent(env, args, "test")
     return env
 
 
