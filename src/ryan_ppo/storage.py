@@ -16,7 +16,6 @@ class RolloutBatch:
     log_probs_old: torch.Tensor  # (N,)
     returns: torch.Tensor  # (N,)
     advantages: torch.Tensor  # (N,) -- raw; update() normalizes over the batch
-    values_old: torch.Tensor  # (N,)
     mus_old: torch.Tensor  # (N, action_dim)
     std_old: torch.Tensor  # (action_dim,) -- policy-level, not per-sample
 
@@ -60,7 +59,6 @@ class RolloutStorage:
         *,
         returns: torch.Tensor,
         advantages: torch.Tensor,
-        values_old: torch.Tensor,
         std_old: torch.Tensor,
     ) -> RolloutBatch:
         """
@@ -72,7 +70,6 @@ class RolloutStorage:
             log_probs_old=self.log_probs.reshape(-1),
             returns=returns.reshape(-1),
             advantages=advantages.reshape(-1),
-            values_old=values_old.reshape(-1),
             mus_old=self.mus.reshape(-1, self.mus.shape[-1]),
             std_old=std_old,
         )

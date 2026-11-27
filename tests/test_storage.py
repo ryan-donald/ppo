@@ -42,7 +42,6 @@ def test_flatten_shapes():
     batch = storage.flatten(
         returns=marker(STEPS, ENVS),
         advantages=marker(STEPS, ENVS),
-        values_old=marker(STEPS, ENVS),
         std_old=std,
     )
 
@@ -55,21 +54,19 @@ def test_flatten_shapes():
         batch.log_probs_old,
         batch.returns,
         batch.advantages,
-        batch.values_old,
     ):
         assert flat.shape == (N,)
     assert batch.std_old is std  # policy-level, passed through unflattened
 
 
 def test_flatten_keeps_every_field_row_aligned():
-    # each slot holds step*100 + env; after flattening, all seven per-sample
+    # each slot holds step*100 + env; after flattening, all six per-sample
     # fields must report the same (step, env) on every row.
     storage = filled_storage()
 
     batch = storage.flatten(
         returns=marker(STEPS, ENVS),
         advantages=marker(STEPS, ENVS),
-        values_old=marker(STEPS, ENVS),
         std_old=torch.rand(ACTION_DIM),
     )
 
@@ -79,7 +76,6 @@ def test_flatten_keeps_every_field_row_aligned():
     assert torch.equal(batch.log_probs_old, expected)
     assert torch.equal(batch.returns, expected)
     assert torch.equal(batch.advantages, expected)
-    assert torch.equal(batch.values_old, expected)
     for column in range(STATE_DIM):
         assert torch.equal(batch.states[:, column], expected)
     for column in range(ACTION_DIM):
@@ -88,13 +84,13 @@ def test_flatten_keeps_every_field_row_aligned():
 
 
 def test_flatten_rejects_positional_args():
-    # the three (num_steps, num_envs) tensors are indistinguishable positionally,
+    # the two (num_steps, num_envs) tensors are indistinguishable positionally,
     # so passing them by position must not be possible.
     storage = filled_storage()
     r = marker(STEPS, ENVS)
 
     with pytest.raises(TypeError):
-        storage.flatten(r, r, r, torch.rand(ACTION_DIM))
+        storage.flatten(r, r, torch.rand(ACTION_DIM))
 
 
 def test_flatten_of_own_buffers_shares_their_memory():
@@ -103,7 +99,6 @@ def test_flatten_of_own_buffers_shares_their_memory():
     batch = storage.flatten(
         returns=storage.returns,
         advantages=storage.advantages,
-        values_old=storage.values,
         std_old=torch.rand(ACTION_DIM),
     )
     for flat, buffer in (
@@ -113,7 +108,6 @@ def test_flatten_of_own_buffers_shares_their_memory():
         (batch.mus_old, storage.mus),
         (batch.returns, storage.returns),
         (batch.advantages, storage.advantages),
-        (batch.values_old, storage.values),
     ):
         assert flat.shape[0] == N
         assert flat.data_ptr() == buffer.data_ptr()

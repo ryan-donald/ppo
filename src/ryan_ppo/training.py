@@ -140,7 +140,6 @@ def train_agent(env, args_cli, wandb_project: str) -> None:
     batch = storage.flatten(
         returns=storage.returns,
         advantages=storage.advantages,
-        values_old=storage.values,
         std_old=rollout.std,
     )
     agent.use_fixed_batch(batch)

@@ -166,10 +166,9 @@ def test_update():
     # sample the "old" rollout data from the agent's own policy, as in real
     # usage, prevents random KL cancelling and NaNs
     actions, log_probs_old, mus_old, stds_old = agent.select_action(random_states)
-    # returns, advantages, values_old should be 1D depending on your batching
+    # returns and advantages should be 1D depending on your batching
     random_returns = torch.randn(batch_size)
     random_advantages = torch.randn(batch_size)
-    random_values_old = torch.randn(batch_size)
     epochs = 4
 
     actor_old_params = [p.clone() for p in agent.actor.parameters()]
@@ -181,7 +180,6 @@ def test_update():
         log_probs_old=log_probs_old,
         returns=random_returns,
         advantages=random_advantages,
-        values_old=random_values_old,
         mus_old=mus_old,
         std_old=stds_old,
     )
@@ -261,7 +259,6 @@ def make_rollout(agent, states):
         log_probs_old=log_probs,
         returns=values + 1,
         advantages=torch.arange(len(states), device=states.device).float(),
-        values_old=values,
         mus_old=mus,
         std_old=std,
     )
@@ -312,7 +309,6 @@ def test_minibatch_indexing_matches_preselected_loss_and_gradients(normalize):
             log_probs_old=batch.log_probs_old[indices],
             returns=batch.returns[indices],
             advantages=batch.advantages[indices],
-            values_old=batch.values_old[indices],
             mus_old=batch.mus_old[indices],
             std_old=batch.std_old,
         ),
@@ -451,14 +447,3 @@ def test_registered_batch_receives_other_batches():
     agent.update(other, epochs=2, num_mini_batches=2)
     for name in ("states", "actions", "log_probs_old", "returns", "mus_old"):
         assert torch.equal(getattr(registered, name), getattr(other, name)), name
-
-
-@pytest.mark.parametrize("value_clip,clipped", [(0.2, True), (math.inf, False)])
-def test_value_clip_zeroes_critic_gradient_past_the_clip(value_clip, clipped):
-    torch.manual_seed(9)
-    agent = make_agent(4, 2, [2, 2], value_clip=value_clip)
-    batch = make_rollout(agent, torch.randn(8, 4))
-    batch = replace(batch, values_old=batch.values_old - 0.5)
-    loss, _ = agent.minibatch_loss(batch, torch.arange(len(batch)))
-    grads = torch.autograd.grad(loss, agent.critic_params)
-    assert all((g == 0).all() for g in grads) == clipped

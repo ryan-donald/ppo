@@ -227,7 +227,6 @@ class PPOAgent:
         batch_log_probs_old = batch.log_probs_old[indices]
         batch_returns = batch.returns[indices]
         batch_advantages = batch.advantages[indices]
-        batch_values_old = batch.values_old[indices]
         batch_mus_old = batch.mus_old[indices]
         std_old = batch.std_old
 
@@ -254,14 +253,9 @@ class PPOAgent:
         )
         actor_loss = -torch.min(surr1, surr2).mean()
 
-        # compute clipped value loss
+        # compute value loss
         values = self.critic(batch_states).view(-1)
-        value_pred_clipped = batch_values_old + torch.clamp(
-            values - batch_values_old, -cfg.value_clip, cfg.value_clip
-        )
-        value_losses = (values - batch_returns).pow(2)
-        value_losses_clipped = (value_pred_clipped - batch_returns).pow(2)
-        critic_loss = torch.max(value_losses, value_losses_clipped).mean()
+        critic_loss = (values - batch_returns).square().mean()
 
         # total loss
         loss = actor_loss + cfg.value_coef * critic_loss - cfg.entropy_coef * entropy
