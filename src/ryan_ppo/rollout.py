@@ -31,8 +31,6 @@ class RolloutStepper:
         self.log_prob = torch.zeros(num_envs, device=device)
         self.mu = torch.zeros(num_envs, action_dim, device=device)
         self.value = torch.zeros(num_envs, device=device)
-        # state independent, so the same for the whole rollout.
-        self.std = torch.zeros(action_dim, device=device)
         self.reward = torch.zeros(num_envs, device=device)
         self.terminated = torch.zeros(num_envs, dtype=torch.bool, device=device)
         self.truncated = torch.zeros(num_envs, dtype=torch.bool, device=device)
@@ -72,12 +70,11 @@ class RolloutStepper:
 
     def compute_action(self) -> None:
         with torch.no_grad():
-            action, log_prob, mu, std = self.agent.act(self.state, self.noise)
+            action, log_prob, mu, _ = self.agent.act(self.state, self.noise)
             value = self.agent.evaluate_values(self.state)
         self.action.copy_(action)
         self.log_prob.copy_(log_prob)
         self.mu.copy_(mu)
-        self.std.copy_(std)
         self.value.copy_(value)
 
     def store_step(self, step: int) -> None:

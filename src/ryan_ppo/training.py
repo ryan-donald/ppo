@@ -140,7 +140,7 @@ def train_agent(env, args_cli, wandb_project: str) -> None:
     batch = storage.flatten(
         returns=storage.returns,
         advantages=storage.advantages,
-        std_old=rollout.std,
+        log_std_old=storage.log_std,
     )
     agent.use_fixed_batch(batch)
     rollout_timer = PhaseTimer(device)
@@ -160,6 +160,7 @@ def train_agent(env, args_cli, wandb_project: str) -> None:
             rollout.record(step, reward, terminated, truncated, step_term_rewards)
             extras.record(info)
 
+        storage.log_std.copy_(agent.actor.log_std.detach())
         rollout_timer.stop()
         preparation_timer.start()
 

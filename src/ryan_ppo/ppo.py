@@ -228,7 +228,7 @@ class PPOAgent:
         batch_returns = batch.returns[indices]
         batch_advantages = batch.advantages[indices]
         batch_mus_old = batch.mus_old[indices]
-        std_old = batch.std_old
+        log_std_old = batch.log_std_old
 
         # calculate log_probs for current policy.
         mu, std, log_std = self.actor(batch_states)
@@ -239,7 +239,7 @@ class PPOAgent:
         # full KL divergence.
         mu_d = mu.detach()
         std_d = std.detach()
-        log_ratio = std_old.log() - log_std.detach()
+        log_ratio = log_std_old - log_std.detach()
         kl = (0.5 * torch.expm1(2.0 * log_ratio) - log_ratio).sum() + (
             0.5 * ((batch_mus_old - mu_d) / std_d).square()
         ).sum(dim=-1).mean()

@@ -100,7 +100,7 @@ def test_minibatch_kl_matches_torch():
             returns=torch.randn(BATCH),
             advantages=torch.randn(BATCH),
             mus_old=mu_old,
-            std_old=std_old,
+            log_std_old=std_old.log(),
         ),
         torch.arange(BATCH),
     )
@@ -134,7 +134,7 @@ def test_minibatch_kl_is_zero_for_identical_policies():
             returns=torch.randn(BATCH),
             advantages=torch.randn(BATCH),
             mus_old=mu,
-            std_old=std,
+            log_std_old=std.log(),
         ),
         torch.arange(BATCH),
     )
@@ -159,7 +159,7 @@ def test_kl_at_small_standard_deviations(sigma, identical):
             returns=torch.zeros(BATCH),
             advantages=torch.ones(BATCH),
             mus_old=old_mu,
-            std_old=old_std,
+            log_std_old=old_std.log(),
         ),
         torch.arange(BATCH),
     )
@@ -219,7 +219,7 @@ def test_rollout_matches_update_forward_under_tf32():
                 returns=zeros,
                 advantages=zeros,
                 mus_old=mus,
-                std_old=rollout[0][3],
+                log_std_old=rollout[0][3].log(),
             ),
             indices,
         )

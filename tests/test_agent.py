@@ -181,7 +181,7 @@ def test_update():
         returns=random_returns,
         advantages=random_advantages,
         mus_old=mus_old,
-        std_old=stds_old,
+        log_std_old=stds_old.log(),
     )
     kl = agent.update(batch, epochs, num_mini_batches=1)
 
@@ -260,7 +260,7 @@ def make_rollout(agent, states):
         returns=values + 1,
         advantages=torch.arange(len(states), device=states.device).float(),
         mus_old=mus,
-        std_old=std,
+        log_std_old=std.log(),
     )
 
 
@@ -310,7 +310,7 @@ def test_minibatch_indexing_matches_preselected_loss_and_gradients(normalize):
             returns=batch.returns[indices],
             advantages=batch.advantages[indices],
             mus_old=batch.mus_old[indices],
-            std_old=batch.std_old,
+            log_std_old=batch.log_std_old,
         ),
         torch.arange(len(indices)),
     )

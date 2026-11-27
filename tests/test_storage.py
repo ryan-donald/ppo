@@ -37,12 +37,12 @@ def filled_storage():
 
 def test_flatten_shapes():
     storage = filled_storage()
-    std = torch.rand(ACTION_DIM)
+    log_std = torch.rand(ACTION_DIM)
 
     batch = storage.flatten(
         returns=marker(STEPS, ENVS),
         advantages=marker(STEPS, ENVS),
-        std_old=std,
+        log_std_old=log_std,
     )
 
     assert isinstance(batch, RolloutBatch)
@@ -56,7 +56,7 @@ def test_flatten_shapes():
         batch.advantages,
     ):
         assert flat.shape == (N,)
-    assert batch.std_old is std  # policy-level, passed through unflattened
+    assert batch.log_std_old is log_std  # policy-level, passed through unflattened
 
 
 def test_flatten_keeps_every_field_row_aligned():
@@ -67,7 +67,7 @@ def test_flatten_keeps_every_field_row_aligned():
     batch = storage.flatten(
         returns=marker(STEPS, ENVS),
         advantages=marker(STEPS, ENVS),
-        std_old=torch.rand(ACTION_DIM),
+        log_std_old=torch.rand(ACTION_DIM),
     )
 
     expected = torch.tensor(
@@ -99,7 +99,7 @@ def test_flatten_of_own_buffers_shares_their_memory():
     batch = storage.flatten(
         returns=storage.returns,
         advantages=storage.advantages,
-        std_old=torch.rand(ACTION_DIM),
+        log_std_old=storage.log_std,
     )
     for flat, buffer in (
         (batch.states, storage.states),
@@ -108,6 +108,6 @@ def test_flatten_of_own_buffers_shares_their_memory():
         (batch.mus_old, storage.mus),
         (batch.returns, storage.returns),
         (batch.advantages, storage.advantages),
+        (batch.log_std_old, storage.log_std),
     ):
-        assert flat.shape[0] == N
         assert flat.data_ptr() == buffer.data_ptr()

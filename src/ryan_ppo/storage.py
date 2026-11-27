@@ -17,7 +17,7 @@ class RolloutBatch:
     returns: torch.Tensor  # (N,)
     advantages: torch.Tensor  # (N,) -- raw; update() normalizes over the batch
     mus_old: torch.Tensor  # (N, action_dim)
-    std_old: torch.Tensor  # (action_dim,) -- policy-level, not per-sample
+    log_std_old: torch.Tensor  # (action_dim,) -- policy-level, not per-sample
 
     def __len__(self) -> int:
         return self.states.shape[0]
@@ -53,13 +53,14 @@ class RolloutStorage:
         self.values = torch.zeros(num_steps, num_envs, device=device)
         self.advantages = torch.zeros(num_steps, num_envs, device=device)
         self.returns = torch.zeros(num_steps, num_envs, device=device)
+        self.log_std = torch.zeros(action_dim, device=device)
 
     def flatten(
         self,
         *,
         returns: torch.Tensor,
         advantages: torch.Tensor,
-        std_old: torch.Tensor,
+        log_std_old: torch.Tensor,
     ) -> RolloutBatch:
         """
         flatten (num_steps, num_envs) into one batch dim for the update, as views.
@@ -71,5 +72,5 @@ class RolloutStorage:
             returns=returns.reshape(-1),
             advantages=advantages.reshape(-1),
             mus_old=self.mus.reshape(-1, self.mus.shape[-1]),
-            std_old=std_old,
+            log_std_old=log_std_old,
         )
