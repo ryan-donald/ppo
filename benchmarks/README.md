@@ -72,7 +72,7 @@ Each of the three tasks also has a direct workflow version running on Newton (Mu
 
 ## Steel physics
 
-[Steel](https://github.com/newton-physics/newton) is a new open-source physics engine from Skild AI. It is integrated into the main branch of newton, and will be integrated in Isaac Lab soon. They have large claims of up to 13x faster and 3x less memory usage compared to PhysX simulation. I wanted to test this out since I am very interested in fast simulators. Results from my tests are shown below on the same setup as I use for the standard Newton and PhysX.
+[Steel](https://github.com/newton-physics/newton) is a GPU-accelerated rigid-body solver inside the Newton physics engine, developed by Skild AI in collaboration with NVIDIA. It is integrated into the main branch of Newton, and will be integrated in Isaac Lab soon. They report up to 13x higher throughput and 3x less memory usage compared to PhysX simulation on heterogeneous workloads. I wanted to test this out since I am very interested in fast simulators. Results from my tests are shown below on the same setup as I use for the standard Newton and PhysX.
 
 **Cartpole (Steel)** — 16 steps/env
 

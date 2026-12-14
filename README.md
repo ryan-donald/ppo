@@ -96,3 +96,10 @@ Each library has the same physics latency, so the throughput is driven by how fa
 </div>
 
 In the Ant task, my library learns the best policy of all of them, and has the highest throughput. For some of the other tasks, my library learns a policy atleast as good as the other libraries, with a higher throughput, but for some tasks my library seems to not be as sample efficient early on, so it can occasionally have a slightly shallower curve at the start of training.
+
+## References & Acknowledgements
+
+- **PPO:** Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017). *Proximal Policy Optimization Algorithms*. [arXiv:1707.06347](https://arxiv.org/abs/1707.06347).
+- **GAE:** Schulman, J., Moritz, P., Levine, S., Jordan, M., & Abbeel, P. (2016). *High-Dimensional Continuous Control Using Generalized Advantage Estimation*. ICLR 2016 ([arXiv:1506.02438](https://arxiv.org/abs/1506.02438)).
+- **Implementation details (orthogonal output-layer gains 0.01 / 1.0):** Huang, S., Dossa, R. F. J., Raffin, A., Kanervisto, A., & Wang, W. (2022). *The 37 Implementation Details of Proximal Policy Optimization*. [ICLR Blog Track](https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/).
+- **Robotics PPO tuning and implementation details:** Schwarke, C., Mittal, M., Rudin, N., Hoeller, D., & Hutter, M. (2025). *RSL-RL: A Learning Library for Robotics Research*. [arXiv:2509.10771](https://arxiv.org/abs/2509.10771) ([`leggedrobotics/rsl_rl`](https://github.com/leggedrobotics/rsl_rl)).
