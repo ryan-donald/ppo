@@ -8,3 +8,7 @@ wandb/
 .venv/
 .ruff_cache/
 .pytest_cache/
+.vscode/
+.claude/
+cfg/private/
+.pretrained_checkpoints/
